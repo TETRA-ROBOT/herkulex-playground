@@ -7,6 +7,7 @@
 const P = require('./protocol');
 const M = require('./models');
 const S = require('./status');
+const R = require('./registers');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -201,9 +202,79 @@ class ServoClient {
     await this.add(newId, model);
   }
 
-  async factoryReset(id) {
-    await this.bus.send(P.rollback(id, true, true));
+  /** keepId / keepBaud = HerkuleX Manager's "ID Skip" / "Baud Skip". */
+  async factoryReset(id, keepId = true, keepBaud = true) {
+    await this.bus.send(P.rollback(id, keepId, keepBaud));
     await this.reboot(id);
+  }
+
+  /** Clears the error flags only (fix() also turns the torque back on). */
+  async clearStatus(id) {
+    await this.bus.send(P.ramWrite(id, P.RAM.STATUS_ERROR, [0, 0]));
+  }
+
+  // ─── expert: register map, RAM→EEP, trace, raw jog ───────────
+  /** Reads the whole named map. @returns {Promise<{ bytes: number[], values: Record<string, number> } | null>} */
+  async readMemory(id, memory) {
+    const map = R.registerMap(memory, this.modelOf(id));
+    const bytes = await this.readRegisters(memory, id, 0, R.mapLength(map));
+    if (!bytes) return null;
+    return { bytes, values: Object.fromEntries(map.map((e) => [e.key, R.decodeValue(e, bytes)])) };
+  }
+
+  async writeRegister(id, memory, key, value) {
+    const entry = R.registerMap(memory, this.modelOf(id)).find((e) => e.key === key);
+    if (!entry || entry.readOnly) throw new Error('read_only');
+    await this.writeRegisters(memory, id, entry.addr, R.encodeValue(entry, Number(value)));
+  }
+
+  /** Saves the RAM copies of the settings into EEP so they survive a power cycle. */
+  async ramToEep(id) {
+    const length = R.mapLength(R.ramMap(this.modelOf(id)).filter((e) => e.mirror));
+    const ram = await this.readRegisters('ram', id, 0, length);
+    if (!ram) throw new Error('no_answer');
+    for (const run of R.mirrorRuns(this.modelOf(id))) {
+      await this.writeRegisters('eep', id, run.eep, ram.slice(run.ram, run.ram + run.length));
+    }
+  }
+
+  /**
+   * One graph sample: RAM 54..73 in one read.
+   * @returns {Promise<{ voltage: number, temperature: number, position: number, velocity: number,
+   *   pwm: number, goal: number, desired: number, statusError: number, statusDetail: number } | null>}
+   */
+  async readTrace(id) {
+    const reply = await this.bus.request(P.ramRead(id, 54, 20), id, P.CMD.RAM_READ);
+    const raw = reply && P.registerBytes(reply);
+    if (!reply || !raw || raw.length < 20) return null;
+    const { error, detail } = P.statusOf(reply);
+    const at = (addr) => raw[addr - 54] | (raw[addr - 53] << 8);
+    const mask = M.getSpec(this.modelOf(id)).msbMask;
+    return {
+      voltage: Math.round(raw[0] * M.VOLT_PER_COUNT * 100) / 100,
+      temperature: raw[1],
+      position: ((raw[5] & mask) << 8) | raw[4],
+      velocity: P.toSigned16(raw[8], raw[9]),
+      pwm: P.toSigned16(raw[10], raw[11]),
+      goal: at(68),
+      desired: at(70),
+      statusError: error,
+      statusDetail: detail,
+    };
+  }
+
+  /**
+   * Moves by raw position counts (expert tools work in counts, like HerkuleX Manager).
+   * @param {{ id: number, value: number, led?: number, playtimeMs: number, spin?: boolean }[]} targets
+   * @param {'S_JOG' | 'I_JOG'} mode
+   */
+  async jogRaw(targets, mode = 'S_JOG') {
+    if (!targets.length) return;
+    for (const t of targets) if (this.servos.has(t.id) && !this.servos.get(t.id)?.strong) await this.torque(t.id, true);
+    const packet = mode === 'I_JOG'
+      ? P.buildIJog(targets)
+      : P.buildJog(targets, Math.max(...targets.map((t) => t.playtimeMs)));
+    await this.bus.send(packet);
   }
 
   /** Changes the servo's baud rate. The app must reconnect at the new speed afterwards. */

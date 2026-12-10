@@ -8,13 +8,16 @@ import { mountConnect } from './screens/connect.js';
 import { mountPlay } from './screens/play.js';
 import { mountTeach } from './screens/teach.js';
 import { mountCare } from './screens/care.js';
+import { mountLab } from './screens/lab.js';
 
 const params = new URLSearchParams(location.search);
 const TABS = [
   { name: 'play', emoji: '🎮', mount: mountPlay },
   { name: 'teach', emoji: '🎬', mount: mountTeach },
   { name: 'care', emoji: '🛠️', mount: mountCare },
+  { name: 'lab', emoji: '🔬', mount: mountLab, expert: true },
 ];
+const visibleTabs = () => TABS.filter((tab) => !tab.expert || state.settings.expert);
 
 const header = h('header', { class: 'topbar' });
 const main = h('main', { class: 'screen' });
@@ -29,7 +32,10 @@ function go(name, options = {}) {
   window.scrollTo(0, 0);
   screenName = name;
   if (name === 'connect') current = mountConnect(main, { onConnected: () => go('play'), ...options });
-  else current = TABS.find((tab) => tab.name === name).mount(main);
+  else {
+    if (!visibleTabs().some((tab) => tab.name === name)) screenName = name = 'care';
+    current = TABS.find((tab) => tab.name === name).mount(main);
+  }
   renderHeader();
 }
 
@@ -38,7 +44,7 @@ function renderHeader() {
   const connected = Boolean(state.connection);
   header.replaceChildren(
     h('div', { class: 'brand' }, mascot.el, h('span', {}, t('app.title'))),
-    h('nav', { class: 'tabs' }, connected ? TABS.map((tab) => h('button', {
+    h('nav', { class: 'tabs' }, connected ? visibleTabs().map((tab) => h('button', {
       class: `tab ${tab.name === screenName ? 'active' : ''}`,
       onclick: () => { if (tab.name !== screenName) { sound('click'); go(tab.name); } },
     }, h('span', { class: 'tab-emoji' }, tab.emoji), t(`nav.${tab.name}`))) : []),

@@ -32,10 +32,17 @@ const RAM = Object.freeze({
 const BLOCK = Object.freeze({ START: 52, LENGTH: 14 });
 const TORQUE = Object.freeze({ FREE: 0x00, BRAKE: 0x40, ON: 0x60 });
 
-/** EEP baud register values: the servo divides 2,000,000 by (value + 1). */
+/**
+ * EEP baud register values: the servo divides 2,000,000 by (value + 1).
+ * 1 Mbps (0x01) works on the 0x02 series (DRS-0102/0402/0602) but not in HerkuleX Manager,
+ * which stops at 666666.
+ */
 const BAUD_CODES = Object.freeze({
   57600: 0x22, 115200: 0x10, 200000: 0x09, 250000: 0x07, 400000: 0x04, 500000: 0x03, 666666: 0x02,
+  1000000: 0x01,
 });
+
+const CMD_NAMES = Object.freeze(Object.fromEntries(Object.entries(CMD).map(([name, code]) => [code, name])));
 
 /**
  * @param {number} size @param {number} id @param {number} cmd @param {ArrayLike<number>} data
@@ -153,9 +160,57 @@ function buildJog(targets, playtimeMs) {
   return buildPacket(targets.length === 1 ? targets[0].id : BROADCAST_ID, CMD.S_JOG, data);
 }
 
+/**
+ * I_JOG gives every servo its own play time (S_JOG shares one).
+ * @param {(JogTarget & { playtimeMs: number })[]} targets
+ */
+function buildIJog(targets) {
+  if (!targets.length) throw new RangeError('no servos to move');
+  const data = [];
+  for (const t of targets) {
+    let value = t.value;
+    if (t.spin) {
+      value = Math.max(-1023, Math.min(1023, Math.round(value)));
+      if (value < 0) value = -value | 0x4000;
+    }
+    const setByte = (((t.led ?? 0) & 0x07) << 2) | (t.spin ? 0x02 : 0x00);
+    data.push(...word(value), setByte, t.id, msToPlaytime(t.playtimeMs));
+  }
+  return buildPacket(targets.length === 1 ? targets[0].id : BROADCAST_ID, CMD.I_JOG, data);
+}
+
+/** Hex text like "FF FF 07 FD 07 FE 00" (spaces, commas or 0x prefixes allowed) -> bytes. */
+function parseHex(text) {
+  const tokens = String(text ?? '').replace(/0x/gi, ' ').split(/[\s,]+/).filter(Boolean);
+  const bytes = tokens.map((tok) => (/^[0-9a-f]{1,2}$/i.test(tok) ? parseInt(tok, 16) : NaN));
+  if (!bytes.length || bytes.some(Number.isNaN)) throw new Error('bad_hex');
+  return Buffer.from(bytes);
+}
+
+const hex = (/** @type {ArrayLike<number>} */ bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+
+/**
+ * One line for the packet console, in HerkuleX Manager's layout:
+ *   FF FF [size] id (cmd) {cs1 cs2} data
+ * @param {Buffer} frame a complete packet
+ */
+function describePacket(frame) {
+  if (frame.length < MIN_PACKET_SIZE || frame[0] !== HEADER || frame[1] !== HEADER) return { text: hex(frame), valid: false };
+  const cmd = frame[4];
+  const base = cmd & ~ACK_FLAG;
+  const name = `${CMD_NAMES[base] ?? `0x${base.toString(16)}`}${cmd & ACK_FLAG ? ' ACK' : ''}`;
+  const [cs1, cs2] = checksums(frame[2], frame[3], cmd, frame.subarray(7));
+  const valid = cs1 === frame[5] && cs2 === frame[6] && frame[2] === frame.length;
+  return {
+    id: frame[3], cmd, name, valid,
+    text: `FF FF [${hex([frame[2]])}] ${hex([frame[3]])} (${name}) {${hex([frame[5], frame[6]])}} ${hex(frame.subarray(7))}`.trim(),
+  };
+}
+
 module.exports = {
   HEADER, MIN_PACKET_SIZE, MAX_PACKET_SIZE, BROADCAST_ID, MAX_ID, ACK_FLAG, MAX_PLAYTIME_MS,
-  CMD, EEP, RAM, BLOCK, TORQUE, BAUD_CODES,
+  CMD, CMD_NAMES, EEP, RAM, BLOCK, TORQUE, BAUD_CODES,
   checksums, buildPacket, parsePackets, isReplyTo, registerBytes, statusOf, word, toSigned16,
-  msToPlaytime, ramWrite, ramRead, eepWrite, eepRead, stat, reboot, rollback, buildJog,
+  msToPlaytime, ramWrite, ramRead, eepWrite, eepRead, stat, reboot, rollback, buildJog, buildIJog,
+  parseHex, hex, describePacket,
 };

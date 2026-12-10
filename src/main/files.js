@@ -9,7 +9,7 @@ const path = require('node:path');
 const { app, dialog } = require('electron');
 const { validateMotion } = require('../core/motion');
 
-const METHODS = ['loadSettings', 'saveSettings', 'saveMotion', 'openMotion'];
+const METHODS = ['loadSettings', 'saveSettings', 'saveMotion', 'openMotion', 'saveText'];
 const settingsPath = () => path.join(app.getPath('userData'), 'settings.json');
 const motionsDir = () => path.join(app.getPath('documents'), 'HerkuleX Playground');
 
@@ -67,4 +67,18 @@ async function openMotion(win) {
   return validateMotion(JSON.parse(await fs.readFile(result.filePaths[0], 'utf8')));
 }
 
-module.exports = { METHODS, loadSettings, saveSettings, saveMotion, openMotion };
+/** Saves a log (packet console, check-up CSV) wherever the user picks. */
+async function saveText(win, defaultName, text) {
+  await fs.mkdir(motionsDir(), { recursive: true });
+  const name = safeFileName(defaultName);
+  const ext = path.extname(name).slice(1) || 'txt';
+  const result = await dialog.showSaveDialog(win, {
+    defaultPath: path.join(motionsDir(), name),
+    filters: [{ name: ext.toUpperCase(), extensions: [ext] }],
+  });
+  if (result.canceled || !result.filePath) return null;
+  await fs.writeFile(result.filePath, String(text ?? ''), 'utf8');
+  return path.basename(result.filePath);
+}
+
+module.exports = { METHODS, loadSettings, saveSettings, saveMotion, openMotion, saveText };

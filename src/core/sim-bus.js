@@ -5,6 +5,7 @@
  * same code path as real hardware (checksums, ACK policy, S_JOG, EEP/RAM, reboot).
  * Mirrors herkulex_buddy/sim_bus.py.
  */
+const { EventEmitter } = require('node:events');
 const P = require('./protocol');
 const { getSpec } = require('./models');
 
@@ -102,6 +103,11 @@ class SimServo {
     this.ram.set(P.word(position), P.RAM.CAL_POSITION);
     this.ram.set(P.word(position), P.RAM.ABS_POSITION);
     this.ram.set(P.word(Math.abs(this.spinSpeed) || (moving ? 300 : 0)), P.RAM.PWM);
+    const velocity = Math.round(position - (this.lastPosition ?? position));
+    this.lastPosition = position;
+    this.ram.set(P.word(velocity & 0xffff), 62);
+    this.ram.set(P.word(Math.round(this.goal)), 68);
+    this.ram.set(P.word(position), 70);
     this.ram[P.RAM.STATUS_DETAIL] = (moving ? 0x01 : 0x02) | (this.strong ? 0x40 : 0);
   }
 
@@ -142,12 +148,13 @@ class SimServo {
   }
 }
 
-class SimBus {
+class SimBus extends EventEmitter {
   /**
    * @param {Record<number, string>} [servos] id -> model
    * @param {() => number} [clock] seconds
    */
   constructor(servos = { 1: 'DRS-0101', 2: 'DRS-0101', 3: 'DRS-0602' }, clock = () => performance.now() / 1000) {
+    super();
     this.kind = 'sim';
     this.label = 'sim';
     this.clock = clock;
@@ -166,10 +173,13 @@ class SimBus {
   /** @param {Buffer} packet @returns {import('./protocol').Packet[]} */
   deliver(packet) {
     this.sent.push(packet);
+    if (this.sent.length > 500) this.sent.splice(0, 250);
+    this.emit('packet', { dir: 'tx', bytes: Buffer.from(packet) });
     /** @type {import('./protocol').Packet[]} */
     const replies = [];
     for (const frame of P.parsePackets(packet).packets) {
       if (frame.cmd === P.CMD.S_JOG) { this.deliverJog(frame.data); continue; }
+      if (frame.cmd === P.CMD.I_JOG) { this.deliverIJog(frame.data); continue; }
       for (const servo of this.targets(frame.id)) {
         const answer = servo.handle(frame.cmd, frame.data);
         if (answer && frame.id !== P.BROADCAST_ID && servo.wantsReply(frame.cmd)) {
@@ -177,7 +187,14 @@ class SimBus {
         }
       }
     }
+    for (const r of replies) this.emit('packet', { dir: 'rx', bytes: P.buildPacket(r.id, r.cmd, r.data) });
     return replies;
+  }
+
+  deliverIJog(data) {
+    for (let i = 0; i + 4 < data.length; i += 5) {
+      for (const servo of this.targets(data[i + 3])) servo.jog(data[i] | (data[i + 1] << 8), data[i + 2], data[i + 4]);
+    }
   }
 
   deliverJog(data) {
@@ -190,6 +207,10 @@ class SimBus {
 
   async request(packet, id, cmd) {
     return this.deliver(packet).find((p) => P.isReplyTo(p, id, cmd)) ?? null;
+  }
+
+  async raw(bytes) {
+    return this.deliver(bytes).map((r) => P.buildPacket(r.id, r.cmd, r.data));
   }
 
   handTurn(id, position) {

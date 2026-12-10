@@ -3,7 +3,7 @@
 /**
  * Real hardware bus over a USB serial adapter (node-serialport: Linux /dev/ttyUSB*, Windows COM*).
  * Every send/request goes through one promise queue so status polling and user commands never
- * interleave on the wire.
+ * interleave on the wire. Emits 'packet' ({ dir: 'tx' | 'rx', bytes }) for the packet console.
  */
 const { EventEmitter } = require('node:events');
 const P = require('./protocol');
@@ -55,6 +55,8 @@ class SerialBus extends EventEmitter {
     this.waiting = null;
     /** @type {any} */
     this.port = null;
+    /** @type {Buffer[] | null} replies collected by raw() */
+    this.collecting = null;
   }
 
   async open() {
@@ -76,6 +78,11 @@ class SerialBus extends EventEmitter {
   onData(chunk) {
     const { packets, rest } = P.parsePackets(Buffer.concat([this.buffer, chunk]));
     this.buffer = Buffer.from(rest);
+    for (const p of packets) {
+      const bytes = P.buildPacket(p.id, p.cmd, p.data);
+      this.emit('packet', { dir: 'rx', bytes });
+      this.collecting?.push(bytes);
+    }
     const waiting = this.waiting;
     const reply = waiting && packets.find((p) => P.isReplyTo(p, waiting.id, waiting.cmd));
     if (waiting && reply) {
@@ -92,6 +99,7 @@ class SerialBus extends EventEmitter {
   }
 
   write(packet) {
+    this.emit('packet', { dir: 'tx', bytes: Buffer.from(packet) });
     return new Promise((resolve, reject) => {
       this.port.write(packet, (/** @type {any} */ err) => {
         if (err) reject(err);
@@ -112,6 +120,24 @@ class SerialBus extends EventEmitter {
       this.waiting = { id, cmd, resolve: (p) => { clearTimeout(timer); resolve(p); } };
       this.write(packet).catch((err) => { clearTimeout(timer); this.waiting = null; reject(err); });
     }));
+  }
+
+  /**
+   * Sends any bytes (even a broken packet) and returns every packet heard for `listenMs`.
+   * @param {Buffer} bytes @returns {Promise<Buffer[]>}
+   */
+  raw(bytes, listenMs = 60) {
+    return this.exclusive(async () => {
+      this.buffer = Buffer.alloc(0);
+      this.collecting = [];
+      try {
+        await this.write(bytes);
+        await new Promise((r) => setTimeout(r, listenMs));
+        return this.collecting;
+      } finally {
+        this.collecting = null;
+      }
+    });
   }
 }
 

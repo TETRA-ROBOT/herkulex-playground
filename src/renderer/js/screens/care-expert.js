@@ -33,11 +33,17 @@ function baudCard(id, card) {
 }
 
 function factoryCard(id, card) {
+  // HerkuleX Manager's "ID Skip" / "Baud Skip": keep both by default so the servo stays reachable.
+  const keepId = h('input', { type: 'checkbox', checked: true });
+  const keepBaud = h('input', { type: 'checkbox', checked: true });
   const reset = async () => {
     if (!(await confirmBox(t('care.factoryConfirm', { id }), { emoji: '🏭', danger: true }))) return;
-    attempt(() => api('factoryReset', id), { ok: t('care.factoryDone') });
+    attempt(() => api('factoryReset', id, keepId.checked, keepBaud.checked), { ok: t('care.factoryDone') });
   };
-  return card('🏭', t('care.factory'), t('care.factoryDesc'), h('button', { class: 'btn btn-danger', onclick: reset }, `🏭 ${t('care.factory')}`));
+  return card('🏭', t('care.factory'), t('care.factoryDesc'),
+    h('label', { class: 'check' }, keepId, t('care.keepId')),
+    h('label', { class: 'check' }, keepBaud, t('care.keepBaud')),
+    h('button', { class: 'btn btn-danger', onclick: reset }, `🏭 ${t('care.factory')}`));
 }
 
 function gainsCard(id, card) {

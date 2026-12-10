@@ -1,7 +1,7 @@
 {
   "name": "herkulex-playground",
   "productName": "HerkuleX Playground",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "어린이와 초보자를 위한 HerkuleX 서보 놀이터 - 돌리고, 불 켜고, 춤을 가르쳐요!",
   "homepage": "https://github.com/dkswndud1992/herkulex-playground",
   "desktopName": "herkulex-playground.desktop",

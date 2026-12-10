@@ -12,6 +12,9 @@ files:
   - motions/**/*
   - package.json
   - "!src/main/screenshot.js"
+# serialport ships N-API prebuilds (win32/linux/darwin) that load in Electron unchanged, so skip the
+# node-gyp rebuild (it would need Visual Studio on Windows for nothing).
+npmRebuild: false
 # serialport's native addon must live outside app.asar to be loadable.
 asarUnpack:
   - node_modules/@serialport/bindings-cpp/**

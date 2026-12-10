@@ -3,7 +3,7 @@
 /** The only bridge between the page and Node: two invoke channels and a fixed set of events. */
 const { contextBridge, ipcRenderer } = require('electron');
 
-const EVENTS = ['states', 'scan-progress', 'motion-frame', 'motion-end', 'disconnected'];
+const EVENTS = ['states', 'scan-progress', 'motion-frame', 'motion-end', 'disconnected', 'trace', 'aging', 'packets'];
 
 async function invoke(channel, method, args) {
   const result = await ipcRenderer.invoke(channel, method, args);

@@ -39,6 +39,26 @@ const PROBLEMS = Object.freeze([
 
 const DETAIL = Object.freeze({ MOVING: 0x01, IN_POSITION: 0x02, MOTOR_ON: 0x40 });
 
+/** Every status bit with the label HerkuleX Manager's status bar uses (expert views). */
+const ERROR_FLAGS = Object.freeze([
+  { bit: 0x01, code: 'vin', label: 'VIn Error' },
+  { bit: 0x02, code: 'pos_limit', label: 'Position Limit Error' },
+  { bit: 0x04, code: 'temp', label: 'Temp Error' },
+  { bit: 0x08, code: 'packet', label: 'Packet Error' },
+  { bit: 0x10, code: 'overload', label: 'Overload Error' },
+  { bit: 0x20, code: 'driver', label: 'Driver Error' },
+  { bit: 0x40, code: 'eep', label: 'EEP Error' },
+]);
+const DETAIL_FLAGS = Object.freeze([
+  { bit: 0x01, code: 'moving', label: 'Moving' },
+  { bit: 0x02, code: 'inpos', label: 'Inpos' },
+  { bit: 0x04, code: 'checksum', label: 'CHKSUM Error' },
+  { bit: 0x08, code: 'cmd', label: 'CMD Code Error' },
+  { bit: 0x10, code: 'addr', label: 'ADDR Error' },
+  { bit: 0x20, code: 'garbage', label: 'GBG Detect Error' },
+  { bit: 0x40, code: 'motor_on', label: 'MTR_ON' },
+]);
+
 /** @returns {string[]} */
 function problemCodes(statusError) {
   return PROBLEMS.filter((p) => statusError & p.bit).map((p) => p.code);
@@ -52,4 +72,4 @@ function mood({ statusError = 0, strong = false, moving = false, online = true }
   return moving ? '🤸' : '😊';
 }
 
-module.exports = { COLOR_BITS, colorName, colorFromBits, PROBLEMS, DETAIL, problemCodes, mood };
+module.exports = { COLOR_BITS, colorName, colorFromBits, PROBLEMS, DETAIL, ERROR_FLAGS, DETAIL_FLAGS, problemCodes, mood };
