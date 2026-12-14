@@ -15,10 +15,21 @@ HerkuleX 스마트 서보를 **돌리고, 불 켜고, 춤을 가르치는** 어�
   <img src="docs/screenshots/5-care.png" width="32%" alt="돌보기 (전문가 모드)" />
 </p>
 
+## 내려받기 ⬇️
+
+**[GitHub Releases](https://github.com/TETRA-ROBOT/herkulex-playground/releases/latest)** 에서 내 컴퓨터에 맞는 파일을 받으세요.
+
+| 컴퓨터 | 파일 |
+|---|---|
+| Windows (설치) | `HerkuleX Playground-Setup-버전.exe` |
+| Windows (설치 없이 실행) | `HerkuleX Playground-Portable-버전.exe` |
+| Ubuntu (설치) | `herkulex-playground_버전_amd64.deb` |
+| Ubuntu (설치 없이 실행) | `HerkuleX Playground-버전-x86_64.AppImage` |
+
 ## 처음 시작하기 (Windows)
 
 ### 설치 파일로
-`HerkuleX Playground-Setup-0.2.0.exe` 를 실행해 설치하거나, 설치 없이 `HerkuleX Playground-Portable-0.2.0.exe` 를 바로 실행하세요.
+[Releases](https://github.com/TETRA-ROBOT/herkulex-playground/releases/latest) 에서 받은 `HerkuleX Playground-Setup-*.exe` 를 실행해 설치하거나, 설치 없이 `HerkuleX Playground-Portable-*.exe` 를 바로 실행하세요.
 서명하지 않은 설치 파일이라 SmartScreen 이 "Windows의 PC 보호" 를 띄우면 **추가 정보 → 실행** 을 누르세요.
 
 ### 소스로
@@ -38,12 +49,13 @@ npm run dist:win      # dist\HerkuleX Playground-Setup-*.exe, *Portable*.exe
 ## 처음 시작하기 (Ubuntu)
 
 ### 설치 파일로
+[Releases](https://github.com/TETRA-ROBOT/herkulex-playground/releases/latest) 에서 `.deb` 를 받아 설치해요.
 ```bash
-sudo apt install ./herkulex-playground_0.2.0_amd64.deb
+sudo apt install ./herkulex-playground_*_amd64.deb
 ```
 앱 메뉴에서 **HerkuleX Playground** 를 실행하세요.
 AppImage 를 쓸 때는 Ubuntu 24.04 의 보안 정책 때문에 `--no-sandbox` 를 붙여야 해요:
-`./HerkuleX\ Playground-0.1.0-x86_64.AppImage --no-sandbox`
+`chmod +x HerkuleX*.AppImage && ./HerkuleX\ Playground-*-x86_64.AppImage --no-sandbox`
 
 ### 소스로
 ```bash
@@ -159,3 +171,17 @@ npm run dist:linux       # dist/*.deb, dist/*.AppImage
 npm run dist:win         # Windows 에서: dist/*Setup*.exe, *Portable*.exe
 ```
 Windows 버전 준비 상황과 체크리스트는 [docs/WINDOWS.md](docs/WINDOWS.md) 를 보세요.
+
+새 버전을 내려면 `package.json` 의 `version` 을 올리고 같은 이름의 태그를 푸시해요.
+GitHub Actions 가 Ubuntu·Windows 설치 파일을 만들어 [Releases](https://github.com/TETRA-ROBOT/herkulex-playground/releases) 에 올려요.
+```bash
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+## 함께 쓰면 좋은 것
+- [herkulex_buddy](https://github.com/TETRA-ROBOT/herkulex_buddy) — 이 앱에서 만든 동작 파일을 ROS2·파이썬으로 재생해요.
+- [HYULIM A-TECH 자료실](http://www.hovis.co.kr) — HerkuleX 매뉴얼, 3D 데이터, HerkuleX Manager.
+
+## 라이선스
+[Apache License 2.0](LICENSE). 누구나 자유롭게 쓰고, 고치고, 다시 배포할 수 있어요 (상업적 이용 포함).
+배포할 때는 라이선스 사본과 저작권 표시를 함께 넣어 주세요.
