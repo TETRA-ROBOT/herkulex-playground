@@ -14,6 +14,21 @@ const RAM_SIZE = 74;
 const MAX_TEMP_RAW = 0xdf;
 const SPIN_DEG_PER_SEC_PER_UNIT = 0.3;
 
+/**
+ * Factory EEP values that differ from the generic defaults above, per model.
+ * DRS-0602: manual "[Kor]Herkulex0602 manual_140804.pdf" p.19-21 (checked against a real servo, fw 0.82).
+ * Other models keep the generic defaults until their manuals are checked.
+ */
+const FACTORY_EEP = Object.freeze({
+  'DRS-0602': [
+    [8, [0x5F]], // Alarm LED Policy
+    [9, [0x15]], // Torque Policy: voltage, temperature, overload
+    [11, [80]], [12, [95]], [13, [170]], // max temperature, min/max voltage
+    [26, [...P.word(10627), ...P.word(22129)]], // min/max position (about ±160°)
+    [30, [...P.word(70), ...P.word(0), ...P.word(0)]], // position Kp, Kd, Ki
+  ],
+});
+
 class SimServo {
   /** @param {number} id @param {string} model @param {() => number} clock seconds */
   constructor(id, model, clock) {
@@ -30,6 +45,8 @@ class SimServo {
     // Factory PID defaults from the C++ driver's model table (Kp 440, Kd 8000, Ki 0; velocity 100/12000).
     this.eep.set([...P.word(440), ...P.word(8000), ...P.word(0)], P.EEP.KP);
     if (this.spec.hasVelocityGain) this.eep.set([...P.word(100), ...P.word(12000)], P.EEP.VEL_KP);
+    const factory = FACTORY_EEP[this.spec.name];
+    if (factory) for (const [addr, bytes] of factory) this.eep.set(bytes, addr);
     this.ram = new Uint8Array(RAM_SIZE);
     this.position = this.spec.center;
     this.heat = 110;
