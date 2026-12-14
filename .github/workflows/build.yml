@@ -64,10 +64,10 @@ jobs:
             ## 내려받기 / Downloads
             | 컴퓨터 / OS | 파일 / File |
             |---|---|
-            | Windows (설치 / installer) | `HerkuleX Playground-Setup-*.exe` |
-            | Windows (설치 없이 / portable) | `HerkuleX Playground-Portable-*.exe` |
+            | Windows (설치 / installer) | `HerkuleX.Playground-Setup-*.exe` |
+            | Windows (설치 없이 / portable) | `HerkuleX.Playground-Portable-*.exe` |
             | Ubuntu (설치 / installer) | `herkulex-playground_*_amd64.deb` |
-            | Ubuntu (설치 없이 / portable) | `HerkuleX Playground-*-x86_64.AppImage` (`--no-sandbox`) |
+            | Ubuntu (설치 없이 / portable) | `HerkuleX.Playground-*-x86_64.AppImage` (`--no-sandbox`) |
 
             Windows 설치 파일은 코드 서명이 없어서 SmartScreen 이 뜨면 **추가 정보 → 실행** 을 누르세요.
             The Windows files are unsigned: on the SmartScreen prompt choose **More info → Run anyway**.

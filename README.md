@@ -21,15 +21,15 @@ HerkuleX 스마트 서보를 **돌리고, 불 켜고, 춤을 가르치는** 어�
 
 | 컴퓨터 | 파일 |
 |---|---|
-| Windows (설치) | `HerkuleX Playground-Setup-버전.exe` |
-| Windows (설치 없이 실행) | `HerkuleX Playground-Portable-버전.exe` |
+| Windows (설치) | `HerkuleX.Playground-Setup-버전.exe` |
+| Windows (설치 없이 실행) | `HerkuleX.Playground-Portable-버전.exe` |
 | Ubuntu (설치) | `herkulex-playground_버전_amd64.deb` |
-| Ubuntu (설치 없이 실행) | `HerkuleX Playground-버전-x86_64.AppImage` |
+| Ubuntu (설치 없이 실행) | `HerkuleX.Playground-버전-x86_64.AppImage` |
 
 ## 처음 시작하기 (Windows)
 
 ### 설치 파일로
-[Releases](https://github.com/TETRA-ROBOT/herkulex-playground/releases/latest) 에서 받은 `HerkuleX Playground-Setup-*.exe` 를 실행해 설치하거나, 설치 없이 `HerkuleX Playground-Portable-*.exe` 를 바로 실행하세요.
+[Releases](https://github.com/TETRA-ROBOT/herkulex-playground/releases/latest) 에서 받은 `HerkuleX.Playground-Setup-*.exe` 를 실행해 설치하거나, 설치 없이 `HerkuleX.Playground-Portable-*.exe` 를 바로 실행하세요.
 서명하지 않은 설치 파일이라 SmartScreen 이 "Windows의 PC 보호" 를 띄우면 **추가 정보 → 실행** 을 누르세요.
 
 ### 소스로
@@ -55,7 +55,7 @@ sudo apt install ./herkulex-playground_*_amd64.deb
 ```
 앱 메뉴에서 **HerkuleX Playground** 를 실행하세요.
 AppImage 를 쓸 때는 Ubuntu 24.04 의 보안 정책 때문에 `--no-sandbox` 를 붙여야 해요:
-`chmod +x HerkuleX*.AppImage && ./HerkuleX\ Playground-*-x86_64.AppImage --no-sandbox`
+`chmod +x HerkuleX*.AppImage && ./HerkuleX*.AppImage --no-sandbox`
 
 ### 소스로
 ```bash
