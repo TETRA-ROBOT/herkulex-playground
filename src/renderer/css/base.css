@@ -60,7 +60,7 @@ p { line-height: 1.5; }
 .tabs { display: flex; gap: 8px; flex: 1; justify-content: center; }
 .tab {
   display: flex; align-items: center; gap: 8px;
-  border: 0; background: transparent; padding: 10px 18px; border-radius: 16px;
+  border: 0; background: transparent; padding: 10px 14px; border-radius: 16px; white-space: nowrap;
   font-size: 18px; font-weight: 700; color: var(--ink-soft); cursor: pointer;
   transition: background 0.15s, color 0.15s, transform 0.1s;
 }

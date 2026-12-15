@@ -46,3 +46,12 @@ test('playtime and models', () => {
   assert.equal(M.angleToPosition(spec, 45), 650);
   assert.equal(M.angleToPosition(spec, 999), M.angleToPosition(spec, 150));
 });
+
+test('voltage scale follows each manual: 01xx/02xx raw ADC, 04xx/06xx tenths of a volt', () => {
+  assert.equal(M.voltPerCount('DRS-0101'), 0.074);
+  assert.equal(M.voltPerCount('DRS-0201'), 0.074);
+  assert.equal(M.voltPerCount('DRS-0402'), 0.1);
+  assert.equal(M.voltPerCount('DRS-0602'), 0.1);
+  // The DRS-0602 on the test bench reads 117 -> 11.7 V (not 8.7 V).
+  assert.equal(Math.round(117 * M.voltPerCount('0602') * 10) / 10, 11.7);
+});

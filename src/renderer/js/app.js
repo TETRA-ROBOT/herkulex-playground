@@ -9,15 +9,19 @@ import { mountPlay } from './screens/play.js';
 import { mountTeach } from './screens/teach.js';
 import { mountCare } from './screens/care.js';
 import { mountLab } from './screens/lab.js';
+import { mountLearn } from './screens/learn.js';
 
 const params = new URLSearchParams(location.search);
 const TABS = [
   { name: 'play', emoji: '🎮', mount: mountPlay },
   { name: 'teach', emoji: '🎬', mount: mountTeach },
   { name: 'care', emoji: '🛠️', mount: mountCare },
+  { name: 'learn', emoji: '📚', mount: mountLearn, offline: true },
   { name: 'lab', emoji: '🔬', mount: mountLab, expert: true },
 ];
 const visibleTabs = () => TABS.filter((tab) => !tab.expert || state.settings.expert);
+/** Before connecting only the lessons (and a way back to the start screen) make sense. */
+const navTabs = () => (state.connection ? visibleTabs() : [{ name: 'connect', emoji: '🏠' }, ...TABS.filter((tab) => tab.offline)]);
 
 const header = h('header', { class: 'topbar' });
 const main = h('main', { class: 'screen' });
@@ -44,10 +48,10 @@ function renderHeader() {
   const connected = Boolean(state.connection);
   header.replaceChildren(
     h('div', { class: 'brand' }, mascot.el, h('span', {}, t('app.title'))),
-    h('nav', { class: 'tabs' }, connected ? visibleTabs().map((tab) => h('button', {
+    h('nav', { class: 'tabs' }, navTabs().map((tab) => h('button', {
       class: `tab ${tab.name === screenName ? 'active' : ''}`,
       onclick: () => { if (tab.name !== screenName) { sound('click'); go(tab.name); } },
-    }, h('span', { class: 'tab-emoji' }, tab.emoji), t(`nav.${tab.name}`))) : []),
+    }, h('span', { class: 'tab-emoji' }, tab.emoji), t(`nav.${tab.name}`)))),
     h('div', { class: 'topbar-right' },
       connected ? h('div', { class: `conn-pill ${isSim() ? 'sim' : ''}` },
         h('span', { class: 'conn-dot' }), isSim() ? `🎮 ${t('conn.sim')}` : `🔌 ${state.connection.label}`,
@@ -127,6 +131,7 @@ window.playground.on('disconnected', (reason) => {
   go('connect');
 });
 on('connection', (connection) => { state.connection = connection; renderHeader(); });
+on('go', (name) => go(name));
 
 async function start() {
   state.info = await api('info');

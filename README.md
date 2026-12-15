@@ -5,9 +5,9 @@ HerkuleX 스마트 서보를 **돌리고, 불 켜고, 춤을 가르치는** 어�
 
 ![놀기 화면](docs/screenshots/3-play.png)
 
-| 놀기 | 동작 만들기 | 돌보기 | 🔬 연구실 (전문가) |
-|---|---|---|---|
-| 다이얼을 돌려 서보 움직이기, LED 색, 힘주기/쉬기, 바퀴 모드, 인사·끄덕·춤 | 손(또는 다이얼)으로 자세 잡고 📸 찰칵 → 여러 장 모아 재생·반복·저장 | 건강 검진(쉬운 말 에러 설명), ID 바꾸기, 재부팅, 전문가 도구 | 레지스터 표, 실시간 그래프, 반복 점검, 패킷 창 |
+| 놀기 | 동작 만들기 | 돌보기 | 📚 배우기 | 🔬 연구실 (전문가) |
+|---|---|---|---|---|
+| 다이얼을 돌려 서보 움직이기, LED 색, 힘주기/쉬기, 바퀴 모드, 인사·끄덕·춤 | 손(또는 다이얼)으로 자세 잡고 📸 찰칵 → 여러 장 모아 재생·반복·저장 | 건강 검진(쉬운 말 에러 설명), ID 바꾸기, 재부팅, 전문가 도구 | 연결하기(선 그림·핀 순서·COM 포트), 전압과 전류(모델별 전압, 전원 계산기), 프로그래밍(패킷 실험실, Python·Arduino 예제) — 서보 없이도 볼 수 있어요 | 레지스터 표, 실시간 그래프, 반복 점검, 패킷 창 |
 
 <p>
   <img src="docs/screenshots/1-connect.png" width="32%" alt="시작 화면" />
@@ -85,6 +85,24 @@ npm start             # 시작 화면부터
 > 1,000,000 bps 는 0x02 시리즈(DRS-0102/0402/0602)만 지원해요. HerkuleX Manager 는 666,666 bps 까지만 다뤄서
 > 1 Mbps 로 설정된 서보는 Manager 에서 보이지 않아요.
 
+## 📚 배우기 탭
+연결하기 전에도 위쪽의 **📚 배우기** 를 누르면 볼 수 있어요. 세 가지 짧은 수업마다 아이용 설명과 **🧑‍🔧 어른용 자세히** 가 있어요.
+
+| 수업 | 내용 |
+|---|---|
+| 1. 🔌 연결하기 | 준비물, 선 연결 그림(TX/RX 엇갈림), 핀 순서 1 GND · 2 VDD · 3 TXD · 4 RXD, 데이지 체인(ID·속도), COM 포트 찾기, 켜는 순서 |
+| 2. ⚡ 전압과 전류 | 모델별 전압 범위, 전원 계산기(서보 수 × 전류, 커넥터 3 A), 움직일 때 전압이 내려가는 이유, Min/Max Voltage·온도 설정, 돌보기 건강 검진과의 연결 |
+| 3. 💻 프로그래밍 | 패킷 구조와 체크섬, 앱의 `protocol.js` 로 바이트를 보여 주는 패킷 실험실(연결돼 있으면 바로 보내기), herkulex_buddy(Python)·Arduino 예제, 🔬 패킷 창 안내 |
+
+숫자는 모두 공식 매뉴얼(DRS-0101/0201, 0401, 0402, 0601, 0602, Arduino 라이브러리 문서)에서 가져왔고,
+페이지는 `src/core/lessons.js` 주석에 적혀 있어요. 매뉴얼에 없는 값(예: 정지 전류)은 넣지 않았어요.
+
+<p>
+  <img src="docs/screenshots/11-learn-connect.png" width="32%" alt="배우기 - 연결하기" />
+  <img src="docs/screenshots/12-learn-power.png" width="32%" alt="배우기 - 전압과 전류" />
+  <img src="docs/screenshots/13-learn-code.png" width="32%" alt="배우기 - 프로그래밍" />
+</p>
+
 ## 단축키
 | 키 | 동작 |
 |---|---|
@@ -144,6 +162,7 @@ src/
 │   ├── servo-client.js   # 높은 수준 API: scan, move, color, torque, changeId, gains, 레지스터 표, RAM→EEP ...
 │   ├── registers.js      # EEP/RAM 레지스터 이름표 (시리즈별), 값 읽기/쓰기 변환
 │   ├── aging.js          # 반복 점검 (A→B→C→B→A, 허용 오차, 통계, CSV)
+│   ├── lessons.js        # 배우기 탭: 매뉴얼 수치(페이지 주석), 전원 계산기, 예제 패킷 설명
 │   └── motion.js         # 기본 동작 생성(Python 과 동일 규칙), 검증, 재생기
 ├── main/                 # Electron main: 시리얼은 여기서만 다룸
 │   ├── main.js           # 창, IPC 등록 (허용 목록에 있는 메서드만)
@@ -152,13 +171,13 @@ src/
 │   └── preload.js        # contextBridge: window.playground.call / files / on
 └── renderer/             # 번들러 없는 ES 모듈 + CSS, CSP 로 외부 리소스 차단
     ├── js/i18n.js        # 한국어/English 문장 전부 (언어 추가 = 블록 하나 추가)
-    ├── js/screens/       # connect, play, teach, care(+expert), lab(registers, graph, aging, console)
+    ├── js/screens/       # connect, play, teach, care(+expert), learn(connect, power, code), lab(registers, graph, aging, console)
     └── js/widgets/       # dial(SVG), servo-card, mascot, meters
 ```
 
 ### 테스트
 ```bash
-npm test                 # 프로토콜(C++ 캡처 벡터), 가상 서보, 클라이언트, 동작(Python 과 동일한지), 연구실(실제 DRS-0602 덤프)
+npm test                 # 프로토콜(C++ 캡처 벡터), 가상 서보, 클라이언트, 동작(Python 과 동일한지), 연구실(실제 DRS-0602 덤프), 배우기(매뉴얼 예제 패킷)
 npm run screenshot       # 가상 서보로 모든 화면을 headless 로 돌며 screenshots/*.png 저장
 ```
 `test/protocol_vectors.json` 은 C++ `herkulex_driver` 를 pty 에 연결해 캡처한 패킷이에요.

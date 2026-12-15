@@ -14,6 +14,7 @@ const P = require('../core/protocol');
 const { BAUD_CODES, MAX_ID } = P;
 const R = require('../core/registers');
 const S = require('../core/status');
+const L = require('../core/lessons');
 
 const POLL_INTERVAL_MS = 100;
 const QUICK_IDS = [...Array.from({ length: 21 }, (_, i) => i), 219, 253];
@@ -29,6 +30,8 @@ const METHODS = [
   'registerMaps', 'readMemory', 'writeRegister', 'ramToEep', 'clearStatus', 'statusFlags',
   'startTrace', 'stopTrace', 'jogRaw', 'startAging', 'stopAging', 'agingCsv',
   'setPacketLog', 'sendRaw', 'sendCommand', 'scanBauds', 'matchBaud',
+  // 📚 learn tab (pure, works without a connection)
+  'learnFacts', 'learnPower', 'learnPacket',
 ];
 
 class ServoService {
@@ -88,6 +91,10 @@ class ServoService {
   }
 
   listPorts() { return SerialBus.list(); }
+
+  learnFacts() { return L.facts(); }
+  learnPower(input) { return L.powerBudget(input ?? {}); }
+  learnPacket(kind, options) { return L.lessonPacket(kind, options ?? {}); }
 
   /** @param {{ kind: 'sim' | 'serial', path?: string, baud?: number }} options */
   async connect({ kind, path, baud = 115200 }) {

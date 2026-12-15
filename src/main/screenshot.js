@@ -19,6 +19,15 @@ async function run(win, dir) {
     await fs.writeFile(path.join(dir, `${name}.png`), image.toPNG());
     console.log(`saved ${name}.png`);
   };
+  // Lessons scroll, so grow the window to the page height for one shot.
+  const tallShot = async (name) => {
+    const height = await js('Math.min(3600, document.documentElement.scrollHeight)');
+    win.setContentSize(1280, Math.max(860, height));
+    await wait(600);
+    await shot(name);
+    win.setContentSize(1280, 860);
+    await wait(300);
+  };
   win.webContents.on('console-message', (event) => {
     // @ts-ignore electron 35+: event carries level/message
     const { level, message } = event;
@@ -52,6 +61,17 @@ async function run(win, dir) {
     await js("document.querySelector('.btn-snap').click()");
     await wait(400);
     await shot('4-teach');
+    await js("window.__playground.state.learnLesson = 'connect'; window.__playground.go('learn')");
+    await wait(800);
+    await js("document.querySelectorAll('.learn-card details')[2]?.setAttribute('open', '')");
+    await tallShot('11-learn-connect');
+    await js("document.querySelectorAll('.learn-nav .seg')[1].click()");
+    await wait(900);
+    await js("document.querySelectorAll('.learn-card details')[2]?.setAttribute('open', '')");
+    await tallShot('12-learn-power');
+    await js("document.querySelectorAll('.learn-nav .seg')[2].click()");
+    await wait(1000);
+    await tallShot('13-learn-code');
     await js("window.__playground.state.settings.expert = true; window.__playground.go('care')");
     await wait(900);
     await shot('5-care');
@@ -77,6 +97,9 @@ async function run(win, dir) {
     await js("window.__playground.state.settings.lang = 'en'; window.__playground.applySettings(); window.__playground.go('play')");
     await wait(600);
     await shot('6-play-en');
+    await js("window.__playground.state.learnLesson = 'code'; window.__playground.go('learn')");
+    await wait(1000);
+    await shot('14-learn-en');
   } catch (error) {
     console.error('screenshot failed:', error);
     process.exitCode = 1;

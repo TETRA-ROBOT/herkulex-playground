@@ -27,7 +27,8 @@ export function mountConnect(root, { onConnected, autoSim = false }) {
         h('button', { class: 'choice choice-real', onclick: () => { sound('click'); showSerial(); } },
           h('span', { class: 'choice-emoji' }, '🔌'), h('strong', {}, t('connect.real.title')), h('span', {}, t('connect.real.desc'))),
         h('button', { class: 'choice choice-sim', onclick: () => { sound('click'); connect({ kind: 'sim' }); } },
-          h('span', { class: 'choice-emoji' }, '🎮'), h('strong', {}, t('connect.sim.title')), h('span', {}, t('connect.sim.desc')))));
+          h('span', { class: 'choice-emoji' }, '🎮'), h('strong', {}, t('connect.sim.title')), h('span', {}, t('connect.sim.desc')))),
+      h('button', { class: 'btn learn-link', onclick: () => { sound('click'); emit('go', 'learn'); } }, `📚 ${t('connect.learn')}`));
   }
 
   async function showSerial(showAll = false) {

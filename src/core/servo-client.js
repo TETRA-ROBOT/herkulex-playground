@@ -164,7 +164,7 @@ class ServoClient {
     state.online = true;
     state.strong = raw[0] === P.TORQUE.ON;
     state.color = S.colorFromBits(raw[1]);
-    state.voltage = Math.round(raw[2] * M.VOLT_PER_COUNT * 10) / 10;
+    state.voltage = Math.round(raw[2] * M.voltPerCount(model) * 10) / 10;
     state.heatPercent = Math.min(100, Math.round((raw[3] * 100) / (info?.maxHeat || 0xdf)));
     state.position = ((raw[7] & spec.msbMask) << 8) | raw[6];
     state.angle = M.positionToAngle(spec, state.position);
@@ -251,7 +251,7 @@ class ServoClient {
     const at = (addr) => raw[addr - 54] | (raw[addr - 53] << 8);
     const mask = M.getSpec(this.modelOf(id)).msbMask;
     return {
-      voltage: Math.round(raw[0] * M.VOLT_PER_COUNT * 100) / 100,
+      voltage: Math.round(raw[0] * M.voltPerCount(this.modelOf(id)) * 100) / 100,
       temperature: raw[1],
       position: ((raw[5] & mask) << 8) | raw[4],
       velocity: P.toSigned16(raw[8], raw[9]),

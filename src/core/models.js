@@ -21,8 +21,16 @@ const MODELS = Object.freeze({
 const DEFAULT_MODEL = 'DRS-0101';
 /** Keeps a margin from the mechanical end stops so kids can't slam the horn into them. */
 const SAFE_ANGLE = 150;
-/** Voltage register LSB (DRS-0101/0201 manual; approximate for the other models). */
+/** Voltage register LSB for DRS-01xx/02xx: raw ADC, V = 0.074 × value ([0101] manual p.25, p.29). */
 const VOLT_PER_COUNT = 0.074;
+/** DRS-04xx/06xx report 10 × volts ([0401..0602] manuals p.22: "1 = 0.1 V"). */
+const VOLT_PER_COUNT_TENTH = 0.1;
+
+/** Volts per count of the RAM Voltage / EEP Min·Max Voltage registers for a model. */
+function voltPerCount(name) {
+  const model = normalizeModelName(name) ?? DEFAULT_MODEL;
+  return /^DRS-0[46]/.test(model) ? VOLT_PER_COUNT_TENTH : VOLT_PER_COUNT;
+}
 
 /** '0602', '602', 'drs-0602' -> 'DRS-0602' (or null when unknown) */
 function normalizeModelName(text) {
@@ -56,6 +64,6 @@ function positionToAngle(/** @type {ModelSpec} */ spec, position) {
 }
 
 module.exports = {
-  MODELS, DEFAULT_MODEL, SAFE_ANGLE, VOLT_PER_COUNT,
+  MODELS, DEFAULT_MODEL, SAFE_ANGLE, VOLT_PER_COUNT, VOLT_PER_COUNT_TENTH, voltPerCount,
   normalizeModelName, modelFromEep, getSpec, clampAngle, angleToPosition, positionToAngle,
 };
