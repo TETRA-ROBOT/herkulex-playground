@@ -127,7 +127,7 @@ ros2 service call /buddy/play_motion herkulex_buddy_interfaces/srv/PlayMotion "{
 - 통신 속도 변경 (바꾼 뒤엔 앱도 그 속도로 다시 연결)
 - 공장 초기화 — **ID 유지 / 통신 속도 유지** 를 고를 수 있어요 (Manager 의 ID Skip / Baud Skip)
 
-**🔬 연구실 탭** — Dongbu Robot 의 HerkuleX Manager 1.4 를 분석해서 필요한 기능을 옮겨 왔어요.
+**🔬 연구실 탭** — 휴림에이텍 로봇사업부의 HerkuleX Manager 1.4 를 분석해서 필요한 기능을 옮겨 왔어요.
 
 | 패널 | 하는 일 | Manager 에서는 |
 |---|---|---|
